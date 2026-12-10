@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سايبر-بوت | أوفرلاي تفاعلي احترافي</title>
+  <title>سايبر-بوت | سباق الـ 100 لايك</title>
   <script src="/socket.io/socket.io.js"></script>
   <style>
     * {
@@ -43,16 +43,10 @@
     }
 
     @keyframes floatUp {
-      0% {
-        transform: translateY(0) translateX(0) rotate(0deg) scale(0.5);
-        opacity: 0;
-      }
+      0% { transform: translateY(0) translateX(0) rotate(0deg) scale(0.5); opacity: 0; }
       12% { opacity: 1; }
       85% { opacity: 1; }
-      100% {
-        transform: translateY(-112vh) translateX(var(--drift, 50px)) rotate(var(--rot, 35deg)) scale(1.25);
-        opacity: 0;
-      }
+      100% { transform: translateY(-112vh) translateX(var(--drift, 50px)) rotate(var(--rot, 35deg)) scale(1.25); opacity: 0; }
     }
 
     /* موجة الانفجار الضوئي للوردة */
@@ -77,22 +71,24 @@
       100% { transform: translate(-50%, -50%) scale(5); opacity: 0; }
     }
 
-    /* شريط التوجيه النيون المتناوب */
+    /* شريط التوجيه العلوي */
     .guide-banner {
       position: absolute;
-      top: 20px;
-      right: 16px;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px 18px;
+      gap: 8px;
+      padding: 8px 16px;
       border-radius: 999px;
       color: #fff;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 800;
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.86), rgba(37, 99, 235, 0.82));
+      white-space: nowrap;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.88), rgba(37, 99, 235, 0.85));
       border: 1.5px solid rgba(56, 189, 248, 0.75);
-      box-shadow: 0 0 20px rgba(56, 189, 248, 0.35), 0 8px 20px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35), 0 6px 16px rgba(0, 0, 0, 0.35);
       backdrop-filter: blur(8px);
       transition: all 0.4s ease;
     }
@@ -100,108 +96,209 @@
     .guide-banner.rose-mode {
       background: linear-gradient(135deg, rgba(159, 18, 57, 0.92), rgba(234, 88, 12, 0.88));
       border-color: #fde047;
-      box-shadow: 0 0 24px rgba(250, 204, 21, 0.5), 0 8px 20px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.5);
     }
 
-    .guide-icon {
-      font-size: 19px;
-      animation: iconBeat 1s ease-in-out infinite;
+    /* لوحة سباق الـ 100 لايك الثابتة */
+    .leaderboard-panel {
+      position: absolute;
+      top: 66px;
+      right: 14px;
+      width: 245px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      border-radius: 20px;
+      padding: 12px;
+      color: #fff;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
     }
 
-    @keyframes iconBeat {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.25); }
+    .lb-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
     }
 
-    /* بطاقة التنبيه الزجاجية الاحترافية */
+    .lb-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lb-goal {
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(236, 72, 153, 0.25);
+      color: #f9a8d4;
+      border: 1px solid rgba(236, 72, 153, 0.5);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .lb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .lb-empty {
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+      padding: 10px 4px;
+      font-weight: 700;
+    }
+
+    .lb-item {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 8px 10px;
+      transition: transform 0.35s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .lb-item.rank-1 {
+      background: linear-gradient(135deg, rgba(180, 83, 9, 0.45), rgba(30, 41, 59, 0.92));
+      border-color: #facc15;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.3);
+    }
+
+    .lb-item.winner {
+      background: linear-gradient(135deg, rgba(190, 24, 93, 0.7), rgba(234, 88, 12, 0.65));
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.55);
+    }
+
+    .lb-item.bump {
+      transform: scale(1.04);
+    }
+
+    .lb-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .lb-user {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .lb-rank {
+      font-size: 13px;
+      font-weight: 900;
+      min-width: 20px;
+      text-align: center;
+    }
+
+    .lb-name {
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 120px;
+    }
+
+    .lb-score {
+      font-size: 12px;
+      font-weight: 900;
+      color: #f472b6;
+      white-space: nowrap;
+    }
+
+    .rank-1 .lb-score, .winner .lb-score {
+      color: #fef08a;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ec4899, #8b5cf6, #38bdf8);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .rank-1 .progress-fill, .winner .progress-fill {
+      background: linear-gradient(90deg, #f59e0b, #facc15, #fef08a);
+    }
+
+    /* بطاقة التنبيه للوردة أو إكمال 100 لايك */
     .alert-card {
       position: absolute;
-      top: 78px;
+      top: 50%;
       left: 50%;
-      transform: translateX(-50%) translateY(-28px) scale(0.85);
+      transform: translate(-50%, -50%) scale(0.8);
       opacity: 0;
-      min-width: 280px;
+      min-width: 270px;
       max-width: 90vw;
-      padding: 14px 24px;
-      border-radius: 24px;
+      padding: 16px 26px;
+      border-radius: 28px;
       color: #fff;
       display: flex;
       align-items: center;
       gap: 14px;
       backdrop-filter: blur(12px);
       transition: opacity 0.25s ease, transform 0.38s cubic-bezier(0.2, 1.4, 0.35, 1);
+      z-index: 20;
     }
 
     .alert-card.show {
       opacity: 1;
-      transform: translateX(-50%) translateY(0) scale(1);
-    }
-
-    .alert-card.like-style {
-      background: linear-gradient(135deg, rgba(236, 72, 153, 0.92), rgba(139, 92, 246, 0.92));
-      border: 2px solid rgba(255, 255, 255, 0.5);
-      box-shadow: 0 0 28px rgba(236, 72, 153, 0.55), 0 14px 30px rgba(0, 0, 0, 0.4);
+      transform: translate(-50%, -50%) scale(1);
     }
 
     .alert-card.rose-style {
-      padding: 18px 28px;
-      border-radius: 30px;
       background: linear-gradient(135deg, rgba(190, 18, 60, 0.96), rgba(245, 158, 11, 0.95));
       border: 2.5px solid #fef08a;
       box-shadow: 0 0 40px rgba(250, 204, 21, 0.7), 0 16px 40px rgba(0, 0, 0, 0.5);
     }
 
-    .alert-icon {
-      font-size: 36px;
-      animation: iconPop 0.5s ease infinite alternate;
+    .alert-card.goal-style {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.96), rgba(236, 72, 153, 0.95));
+      border: 2.5px solid #fde047;
+      box-shadow: 0 0 40px rgba(236, 72, 153, 0.7), 0 16px 40px rgba(0, 0, 0, 0.5);
     }
 
-    .rose-style .alert-icon { font-size: 48px; }
-
-    @keyframes iconPop {
-      from { transform: scale(0.92) rotate(-8deg); }
-      to { transform: scale(1.16) rotate(8deg); }
-    }
-
-    .alert-texts {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .alert-tag {
-      font-size: 13px;
-      font-weight: 800;
-      opacity: 0.95;
-    }
-
-    .alert-name {
-      font-size: 25px;
-      font-weight: 900;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-    }
-
-    .rose-style .alert-name {
-      font-size: 31px;
-      color: #fef9c3;
-    }
-
+    .alert-icon { font-size: 44px; }
+    .alert-texts { display: flex; flex-direction: column; gap: 2px; }
+    .alert-tag { font-size: 13px; font-weight: 800; }
+    .alert-name { font-size: 28px; font-weight: 900; color: #fef9c3; }
     .rose-badge {
       margin-right: auto;
       background: rgba(255, 255, 255, 0.25);
-      border: 1px solid rgba(255, 255, 255, 0.45);
       padding: 6px 14px;
       border-radius: 999px;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 900;
     }
 
-    /* حاوية الشخصية الكارتونية الاحترافية */
+    /* حاوية الشخصية الكارتونية (Cyber-Mascot) */
     .character-wrap {
       position: absolute;
-      bottom: 88px;
-      right: 16px;
-      width: 175px;
+      bottom: 84px;
+      left: 14px;
+      width: 165px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -209,67 +306,43 @@
 
     .speech-bubble {
       margin-bottom: 6px;
-      padding: 6px 14px;
+      padding: 6px 12px;
       border-radius: 16px;
       background: rgba(15, 23, 42, 0.88);
       color: #38bdf8;
       border: 1.5px solid rgba(56, 189, 248, 0.65);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 900;
       white-space: nowrap;
-      box-shadow: 0 0 16px rgba(56, 189, 248, 0.3), 0 6px 16px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.3);
       animation: bubbleFloat 2.2s ease-in-out infinite;
-      transition: all 0.25s ease;
     }
 
-    .like-react .speech-bubble {
-      color: #f472b6;
-      border-color: #f472b6;
-      box-shadow: 0 0 18px rgba(244, 114, 182, 0.55);
-    }
-
-    .rose-react .speech-bubble {
-      color: #fef08a;
-      border-color: #facc15;
-      background: rgba(159, 18, 57, 0.92);
-      box-shadow: 0 0 24px rgba(250, 204, 21, 0.7);
-    }
+    .like-react .speech-bubble { color: #f472b6; border-color: #f472b6; }
+    .rose-react .speech-bubble { color: #fef08a; border-color: #facc15; background: rgba(159, 18, 57, 0.92); }
 
     @keyframes bubbleFloat {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-4px); }
     }
 
-    .bot-stage {
-      position: relative;
-      width: 165px;
-      height: 195px;
-    }
+    .bot-stage { position: relative; width: 155px; height: 180px; }
 
-    /* هالة الطاقة خلف الشخصية */
     .aura-ring {
       position: absolute;
       left: 50%;
       top: 52%;
-      width: 130px;
-      height: 130px;
+      width: 125px;
+      height: 125px;
       transform: translate(-50%, -50%);
       border-radius: 50%;
       background: radial-gradient(circle, rgba(56, 189, 248, 0.35) 0%, transparent 70%);
       filter: blur(8px);
       animation: auraPulse 2.2s ease-in-out infinite;
-      transition: background 0.3s ease, transform 0.3s ease;
     }
 
-    .like-react .aura-ring {
-      background: radial-gradient(circle, rgba(244, 114, 182, 0.65) 0%, transparent 70%);
-      transform: translate(-50%, -50%) scale(1.25);
-    }
-
-    .rose-react .aura-ring {
-      background: radial-gradient(circle, rgba(250, 204, 21, 0.85) 0%, rgba(244, 63, 94, 0.45) 45%, transparent 72%);
-      transform: translate(-50%, -50%) scale(1.55);
-    }
+    .like-react .aura-ring { background: radial-gradient(circle, rgba(244, 114, 182, 0.65) 0%, transparent 70%); }
+    .rose-react .aura-ring { background: radial-gradient(circle, rgba(250, 204, 21, 0.85) 0%, rgba(244, 63, 94, 0.45) 45%, transparent 72%); }
 
     @keyframes auraPulse {
       0%, 100% { opacity: 0.7; transform: translate(-50%, -50%) scale(0.95); }
@@ -285,113 +358,53 @@
       filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.45));
     }
 
-    /* حركة التحليق المستمرة */
-    .bot-hover {
-      animation: botHover 2.4s ease-in-out infinite;
-      transform-origin: center center;
-    }
-
+    .bot-hover { animation: botHover 2.4s ease-in-out infinite; transform-origin: center center; }
     @keyframes botHover {
       0%, 100% { transform: translateY(0px) rotate(0deg); }
       30% { transform: translateY(-10px) rotate(-2.5deg); }
       70% { transform: translateY(-4px) rotate(2.5deg); }
     }
 
-    .like-react .bot-hover {
-      animation: botLikeJump 0.65s cubic-bezier(0.2, 1.45, 0.3, 1);
-    }
-
+    .like-react .bot-hover { animation: botLikeJump 0.6s cubic-bezier(0.2, 1.45, 0.3, 1); }
     @keyframes botLikeJump {
       0% { transform: translateY(0) scale(1); }
-      35% { transform: translateY(-28px) scale(1.12) rotate(-6deg); }
-      70% { transform: translateY(-6px) scale(0.96) rotate(4deg); }
+      35% { transform: translateY(-24px) scale(1.1) rotate(-6deg); }
       100% { transform: translateY(0) scale(1); }
     }
 
-    .rose-react .bot-hover {
-      animation: botRoseSuper 1.4s ease-in-out;
-    }
-
+    .rose-react .bot-hover { animation: botRoseSuper 1.4s ease-in-out; }
     @keyframes botRoseSuper {
-      0%   { transform: translateY(0) rotate(0deg) scale(1); }
-      20%  { transform: translateY(-34px) rotate(-12deg) scale(1.18); }
-      45%  { transform: translateY(-14px) rotate(12deg) scale(1.22); }
-      70%  { transform: translateY(-28px) rotate(-8deg) scale(1.15); }
+      0% { transform: translateY(0) rotate(0deg) scale(1); }
+      25% { transform: translateY(-30px) rotate(-12deg) scale(1.18); }
+      55% { transform: translateY(-14px) rotate(12deg) scale(1.2); }
       100% { transform: translateY(0) rotate(0deg) scale(1); }
     }
 
-    /* لهب المحرك النفاث */
     .thruster-flame {
       transform-box: fill-box;
       transform-origin: center top;
       animation: flameFlicker 0.18s ease-in-out infinite alternate;
     }
-
     @keyframes flameFlicker {
-      from { transform: scaleY(0.85) scaleX(0.92); opacity: 0.85; }
-      to   { transform: scaleY(1.22) scaleX(1.06); opacity: 1; }
+      from { transform: scaleY(0.85); opacity: 0.85; }
+      to   { transform: scaleY(1.22); opacity: 1; }
     }
 
-    /* حركة اليدين المستمرة */
-    .hand-left, .hand-right {
-      transform-box: fill-box;
-    }
+    .hand-left, .hand-right { transform-box: fill-box; }
+    .hand-left { transform-origin: right center; animation: handFloatL 2s ease-in-out infinite; }
+    .hand-right { transform-origin: left center; animation: handFloatR 2s ease-in-out infinite; }
+    @keyframes handFloatL { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-7px) rotate(14deg); } }
+    @keyframes handFloatR { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-9px) rotate(-18deg); } }
 
-    .hand-left {
-      transform-origin: right center;
-      animation: handFloatL 2s ease-in-out infinite;
-    }
+    .eyes-idle { transform-box: fill-box; transform-origin: center; animation: digitalBlink 3.4s infinite; }
+    @keyframes digitalBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
 
-    .hand-right {
-      transform-origin: left center;
-      animation: handFloatR 2s ease-in-out infinite;
-    }
-
-    @keyframes handFloatL {
-      0%, 100% { transform: translateY(0px) rotate(0deg); }
-      50% { transform: translateY(-7px) rotate(14deg); }
-    }
-
-    @keyframes handFloatR {
-      0%, 100% { transform: translateY(0px) rotate(0deg); }
-      50% { transform: translateY(-9px) rotate(-18deg); }
-    }
-
-    .like-react .hand-right {
-      animation: none;
-      transform: translateY(-18px) rotate(-45deg);
-    }
-
-    .rose-react .hand-left {
-      animation: none;
-      transform: translateY(-20px) rotate(42deg);
-    }
-
-    .rose-react .hand-right {
-      animation: none;
-      transform: translateY(-20px) rotate(-42deg);
-    }
-
-    /* رمش العيون الرقمية */
-    .eyes-idle {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: digitalBlink 3.4s infinite;
-    }
-
-    @keyframes digitalBlink {
-      0%, 92%, 100% { transform: scaleY(1); }
-      95% { transform: scaleY(0.1); }
-    }
-
-    /* تبديل تعابير الوجه */
     .face-like, .face-rose { display: none; }
     .like-react .face-idle { display: none; }
     .like-react .face-like { display: block; }
     .rose-react .face-idle { display: none; }
     .rose-react .face-rose { display: block; }
 
-    /* تغيير لون القلب الصدري */
     .core-glow { transition: fill 0.25s ease; }
     .like-react .core-glow { fill: #f472b6; }
     .rose-react .core-glow { fill: #facc15; }
@@ -399,16 +412,19 @@
     /* شريط التجربة يظهر فقط مع /#test */
     .test-bar {
       position: fixed;
-      bottom: 16px;
-      left: 16px;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
       z-index: 99;
       display: none;
-      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
       pointer-events: auto;
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       padding: 10px 14px;
       border-radius: 16px;
-      border: 1px solid rgba(56, 189, 248, 0.4);
+      border: 1px solid rgba(56, 189, 248, 0.45);
     }
 
     .test-bar.visible { display: flex; }
@@ -416,14 +432,16 @@
     .test-bar button {
       border: none;
       border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 14px;
+      padding: 7px 12px;
+      font-size: 13px;
       font-weight: 800;
       cursor: pointer;
       color: #fff;
     }
 
-    .btn-like { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
+    .btn-u1 { background: #ec4899; }
+    .btn-u2 { background: #8b5cf6; }
+    .btn-u3 { background: #0284c7; }
     .btn-rose { background: linear-gradient(135deg, #e11d48, #f59e0b); }
   </style>
 </head>
@@ -432,25 +450,36 @@
     <div class="fx-layer" id="fxLayer"></div>
     <div class="rose-burst" id="roseBurst"></div>
 
-    <!-- شريط التوجيه -->
+    <!-- شريط التوجيه العلوي -->
     <div class="guide-banner" id="guideBanner">
-      <span class="guide-icon" id="guideIcon">💖</span>
-      <span id="guideText">اضغط لايك لتشغيل السايبر-بوت وإظهار اسمك!</span>
+      <span id="guideIcon">🔥</span>
+      <span id="guideText">اكبس لايكات وتصدّر سباق الـ 100 لايك!</span>
     </div>
 
-    <!-- بطاقة التنبيه -->
+    <!-- لوحة سباق اللايكات الثابتة -->
+    <div class="leaderboard-panel">
+      <div class="lb-header">
+        <div class="lb-title">🏆 سباق اللايكات</div>
+        <div class="lb-goal">الهدف: 100 💖</div>
+      </div>
+      <div class="lb-list" id="lbList">
+        <div class="lb-empty">كن أول من يضغط لايك ويتصدر السباق! ⚡</div>
+      </div>
+    </div>
+
+    <!-- بطاقة التنبيه للوردة أو الوصول لـ 100 لايك -->
     <div class="alert-card" id="alertCard">
-      <div class="alert-icon" id="alertIcon">💖</div>
+      <div class="alert-icon" id="alertIcon">🌹</div>
       <div class="alert-texts">
-        <div class="alert-tag" id="alertTag">شكراً على اللايك!</div>
-        <div class="alert-name" id="alertName">اسم المشاهد</div>
+        <div class="alert-tag" id="alertTag">تفعيل الوضع الملكي!</div>
+        <div class="alert-name" id="alertName">اسم الداعم</div>
       </div>
       <div class="rose-badge" id="roseBadge" style="display:none;">🌹 x1</div>
     </div>
 
-    <!-- الشخصية الكارتونية الاحترافية (Cyber-Mascot) -->
+    <!-- الشخصية الكارتونية (Cyber-Mascot) -->
     <div class="character-wrap" id="characterWrap">
-      <div class="speech-bubble" id="speechBubble">اضغطوا لايك لنتحمس! ⚡</div>
+      <div class="speech-bubble" id="speechBubble">من سيكمل 100 لايك أولاً؟ 🔥</div>
       <div class="bot-stage">
         <div class="aura-ring"></div>
         <svg class="character-svg" viewBox="0 0 220 250" xmlns="http://www.w3.org/2000/svg">
@@ -474,42 +503,20 @@
               <stop offset="100%" stop-color="rgba(99,102,241,0)" />
             </linearGradient>
           </defs>
-
           <g class="bot-hover">
-            <!-- لهب المحرك النفاث السفلي -->
             <path class="thruster-flame" d="M92 204 Q110 245 128 204 Z" fill="url(#flameGrad)" />
-
-            <!-- الأجنحة / الأذنين الجانبية النيون -->
             <rect x="34" y="72" width="16" height="44" rx="8" fill="url(#accentGrad)" />
             <rect x="170" y="72" width="16" height="44" rx="8" fill="url(#accentGrad)" />
-
-            <!-- الهوائي العلوي المتوهج -->
             <line x1="110" y1="38" x2="110" y2="18" stroke="#94a3b8" stroke-width="5" stroke-linecap="round" />
             <circle class="core-glow" cx="110" cy="14" r="8" fill="#38bdf8" />
-
-            <!-- اليدان العائمتان -->
-            <g class="hand-left">
-              <ellipse cx="42" cy="156" rx="15" ry="20" fill="url(#bodyGrad)" stroke="#38bdf8" stroke-width="2.5" />
-            </g>
-            <g class="hand-right">
-              <ellipse cx="178" cy="156" rx="15" ry="20" fill="url(#bodyGrad)" stroke="#38bdf8" stroke-width="2.5" />
-            </g>
-
-            <!-- الجسم الانسيابي -->
+            <g class="hand-left"><ellipse cx="42" cy="156" rx="15" ry="20" fill="url(#bodyGrad)" stroke="#38bdf8" stroke-width="2.5" /></g>
+            <g class="hand-right"><ellipse cx="178" cy="156" rx="15" ry="20" fill="url(#bodyGrad)" stroke="#38bdf8" stroke-width="2.5" /></g>
             <path d="M68 138 C68 130 152 130 152 138 L144 192 C142 204 78 204 76 192 Z" fill="url(#bodyGrad)" stroke="#ffffff" stroke-width="2" />
-            <!-- قلب الطاقة الصدري -->
             <circle cx="110" cy="164" r="16" fill="#0f172a" />
             <circle class="core-glow" cx="110" cy="164" r="10" fill="#38bdf8" />
-
-            <!-- الرأس -->
             <rect x="46" y="38" width="128" height="96" rx="42" fill="url(#bodyGrad)" stroke="#ffffff" stroke-width="2.5" />
-
-            <!-- شاشة الوجه (الفيزر) -->
             <rect x="58" y="54" width="104" height="66" rx="28" fill="url(#visorGrad)" stroke="#38bdf8" stroke-width="2.5" />
-            <!-- لمعة زجاجية على الشاشة -->
             <path d="M74 62 Q110 56 146 62" stroke="rgba(255,255,255,0.22)" stroke-width="4" stroke-linecap="round" fill="none" />
-
-            <!-- تعبير الوضع العادي -->
             <g class="face-idle">
               <g class="eyes-idle">
                 <rect x="78" y="74" width="16" height="22" rx="8" fill="#38bdf8" />
@@ -517,15 +524,11 @@
               </g>
               <path d="M98 103 Q110 112 122 103" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" fill="none" />
             </g>
-
-            <!-- تعبير اللايك (عيون قلوب وردية) -->
             <g class="face-like">
               <text x="86" y="95" font-size="24" text-anchor="middle">💖</text>
               <text x="134" y="95" font-size="24" text-anchor="middle">💖</text>
               <path d="M94 103 Q110 116 126 103" stroke="#f472b6" stroke-width="4" stroke-linecap="round" fill="none" />
             </g>
-
-            <!-- تعبير الوردة (عيون نجوم ذهبية) -->
             <g class="face-rose">
               <text x="86" y="96" font-size="25" text-anchor="middle">⭐</text>
               <text x="134" y="96" font-size="25" text-anchor="middle">⭐</text>
@@ -537,13 +540,20 @@
     </div>
   </div>
 
+  <!-- أزرار التجربة لاختبار المنافسة -->
   <div class="test-bar" id="testBar">
-    <button class="btn-like" onclick="triggerLike('أحمد غانم', 1)">تجربة لايك 💖</button>
-    <button class="btn-rose" onclick="triggerRose('سارة', 5)">تجربة وردة x5 🌹</button>
+    <button class="btn-u1" onclick="triggerLike('أحمد غانم', 15)">أحمد +15 💖</button>
+    <button class="btn-u2" onclick="triggerLike('سارة', 25)">سارة +25 💖</button>
+    <button class="btn-u3" onclick="triggerLike('علي', 30)">علي +30 💖</button>
+    <button class="btn-rose" onclick="triggerRose('سارة', 5)">وردة x5 🌹</button>
   </div>
 
   <script>
     const socket = io();
+    const TARGET_LIKES = 100;
+    const MAX_VISIBLE_PLAYERS = 5;
+
+    const lbList = document.getElementById('lbList');
     const guideBanner = document.getElementById('guideBanner');
     const guideIcon = document.getElementById('guideIcon');
     const guideText = document.getElementById('guideText');
@@ -557,12 +567,13 @@
     const fxLayer = document.getElementById('fxLayer');
     const roseBurst = document.getElementById('roseBurst');
 
+    // تخزين بيانات المتنافسين (الاسم -> عدد اللايكات + هل أتم الهدف)
+    const players = new Map();
     let hideCardTimer = null;
     let charAnimTimer = null;
     let bubbleResetTimer = null;
     let guideIndex = 0;
 
-    // مؤثرات صوتية برمجية خفيفة بدون ملفات خارجية
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
 
@@ -573,36 +584,28 @@
         if (audioCtx.state === 'suspended') audioCtx.resume();
 
         const now = audioCtx.currentTime;
-        const freqs = type === 'rose' ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 880];
+        const freqs = type === 'rose' || type === 'goal'
+          ? [523.25, 659.25, 783.99, 1046.5]
+          : [620, 880];
 
         freqs.forEach((f, idx) => {
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
-          osc.type = type === 'rose' ? 'triangle' : 'sine';
-          osc.frequency.setValueAtTime(f, now + idx * 0.07);
-          gain.gain.setValueAtTime(0.08, now + idx * 0.07);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + (type === 'rose' ? 0.35 : 0.18));
+          osc.type = type === 'like' ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f, now + idx * 0.06);
+          gain.gain.setValueAtTime(0.07, now + idx * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + (type === 'like' ? 0.14 : 0.35));
           osc.connect(gain);
           gain.connect(audioCtx.destination);
-          osc.start(now + idx * 0.07);
-          osc.stop(now + idx * 0.07 + 0.4);
+          osc.start(now + idx * 0.06);
+          osc.stop(now + idx * 0.06 + 0.38);
         });
       } catch (_) {}
     }
 
     const guides = [
-      {
-        icon: '💖',
-        text: 'اضغط لايك لتشغيل السايبر-بوت وإظهار اسمك!',
-        bubble: 'اضغطوا لايك لنتحمس! ⚡',
-        roseMode: false
-      },
-      {
-        icon: '🌹',
-        text: 'أرسل وردة 🌹 لتفعيل الوضع الملكي الأسطوري!',
-        bubble: 'وردة = انفجار طاقة 🌹🔥',
-        roseMode: true
-      }
+      { icon: '🔥', text: 'اكبس لايكات وتصدّر سباق الـ 100 لايك!', bubble: 'من سيكمل 100 لايك أولاً؟ 🔥', roseMode: false },
+      { icon: '🌹', text: 'أرسل وردة 🌹 لتفعيل الوضع الملكي!', bubble: 'وردة = انفجار طاقة 🌹👑', roseMode: true }
     ];
 
     function rotateGuide() {
@@ -610,17 +613,57 @@
       guideIcon.textContent = current.icon;
       guideText.textContent = current.text;
       guideBanner.classList.toggle('rose-mode', current.roseMode);
-
       if (!characterWrap.classList.contains('like-react') && !characterWrap.classList.contains('rose-react')) {
         speechBubble.textContent = current.bubble;
       }
       guideIndex++;
     }
-
     setInterval(rotateGuide, 4500);
 
     if (window.location.hash === '#test') {
       document.getElementById('testBar').classList.add('visible');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderLeaderboard(activeName) {
+      const sorted = Array.from(players.values())
+        .sort((a, b) => b.likes - a.likes || a.firstSeen - b.firstSeen)
+        .slice(0, MAX_VISIBLE_PLAYERS);
+
+      if (sorted.length === 0) return;
+
+      const medals = ['👑', '🥈', '🥉', '4', '5'];
+
+      lbList.innerHTML = sorted.map((p, idx) => {
+        const pct = Math.min(100, Math.round((p.likes / TARGET_LIKES) * 100));
+        const isWinner = p.likes >= TARGET_LIKES;
+        const classes = [
+          'lb-item',
+          idx === 0 ? 'rank-1' : '',
+          isWinner ? 'winner' : '',
+          p.name === activeName ? 'bump' : ''
+        ].filter(Boolean).join(' ');
+
+        return `
+          <div class="${classes}">
+            <div class="lb-row-top">
+              <div class="lb-user">
+                <span class="lb-rank">${isWinner ? '🏆' : medals[idx]}</span>
+                <span class="lb-name">${escapeHtml(p.name)}</span>
+              </div>
+              <span class="lb-score">${p.likes} / ${TARGET_LIKES}</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function spawnParticles(items, total) {
@@ -629,10 +672,10 @@
         el.className = 'particle';
         el.textContent = items[i % items.length];
         const left = Math.random() * 92 + 4;
-        const duration = (Math.random() * 1.3 + 1.7).toFixed(2);
-        const drift = ((Math.random() - 0.5) * 160).toFixed(0) + 'px';
+        const duration = (Math.random() * 1.3 + 1.6).toFixed(2);
+        const drift = ((Math.random() - 0.5) * 150).toFixed(0) + 'px';
         const rot = ((Math.random() - 0.5) * 90).toFixed(0) + 'deg';
-        const size = (Math.random() * 16 + 24).toFixed(0) + 'px';
+        const size = (Math.random() * 14 + 22).toFixed(0) + 'px';
 
         el.style.left = left + '%';
         el.style.fontSize = size;
@@ -649,22 +692,17 @@
       characterWrap.classList.remove('like-react', 'rose-react');
       void characterWrap.offsetWidth;
       characterWrap.classList.add(modeClass);
-
       if (bubbleMsg) speechBubble.textContent = bubbleMsg;
 
       clearTimeout(charAnimTimer);
-      charAnimTimer = setTimeout(() => {
-        characterWrap.classList.remove(modeClass);
-      }, durationMs);
+      charAnimTimer = setTimeout(() => characterWrap.classList.remove(modeClass), durationMs);
 
       clearTimeout(bubbleResetTimer);
-      bubbleResetTimer = setTimeout(() => {
-        rotateGuide();
-      }, durationMs + 500);
+      bubbleResetTimer = setTimeout(() => rotateGuide(), durationMs + 500);
     }
 
     function showCard(styleClass, icon, tag, name, badgeText, durationMs) {
-      alertCard.classList.remove('like-style', 'rose-style', 'show');
+      alertCard.classList.remove('rose-style', 'goal-style', 'show');
       void alertCard.offsetWidth;
 
       alertCard.classList.add(styleClass);
@@ -680,19 +718,39 @@
       }
 
       alertCard.classList.add('show');
-
       clearTimeout(hideCardTimer);
-      hideCardTimer = setTimeout(() => {
-        alertCard.classList.remove('show');
-      }, durationMs);
+      hideCardTimer = setTimeout(() => alertCard.classList.remove('show'), durationMs);
     }
 
     function triggerLike(name, count = 1) {
-      playTone('like');
-      const label = count > 1 ? `شحنة لايك (${count}) ⚡` : 'شكراً على اللايك! 💖';
-      showCard('like-style', '💖', label, name || 'بطل البث', null, 2400);
-      animateCharacter('like-react', 800, 'طاقة لايك رهيبة! 💖');
-      spawnParticles(['💖', '⚡', '✨', '🌟'], 8);
+      const cleanName = (name || 'بطل البث').trim();
+      const prev = players.get(cleanName) || {
+        name: cleanName,
+        likes: 0,
+        reachedGoal: false,
+        firstSeen: Date.now()
+      };
+
+      prev.likes += Number(count) || 1;
+      const justReachedGoal = !prev.reachedGoal && prev.likes >= TARGET_LIKES;
+      if (justReachedGoal) prev.reachedGoal = true;
+
+      players.set(cleanName, prev);
+      renderLeaderboard(cleanName);
+
+      if (justReachedGoal) {
+        playTone('goal');
+        showCard('goal-style', '🏆', 'أكمل 100 لايك! بطل السباق!', cleanName, '100 💖', 4500);
+        animateCharacter('rose-react', 1500, `مبروك ${cleanName} 🏆🔥`);
+        roseBurst.classList.remove('active');
+        void roseBurst.offsetWidth;
+        roseBurst.classList.add('active');
+        spawnParticles(['🏆', '💖', '🔥', '✨', '🎉'], 28);
+      } else {
+        playTone('like');
+        animateCharacter('like-react', 650, `كفو ${cleanName}! (${prev.likes}/100)`);
+        spawnParticles(['💖', '⚡', '✨'], 5);
+      }
     }
 
     function triggerRose(name, count = 1) {
