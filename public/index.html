@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>أوفرلاي التفاعل الكارتوني</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      user-select: none;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .fx-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .particle {
+      position: absolute;
+      bottom: -40px;
+      font-size: 28px;
+      animation: floatUp linear forwards;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35));
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) translateX(0) rotate(0deg) scale(0.7);
+        opacity: 0;
+      }
+      15% {
+        opacity: 1;
+      }
+      85% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-110vh) translateX(var(--drift, 40px)) rotate(var(--rot, 25deg)) scale(1.2);
+        opacity: 0;
+      }
+    }
+
+    .rose-burst {
+      position: absolute;
+      left: 50%;
+      top: 45%;
+      width: 140px;
+      height: 140px;
+      transform: translate(-50%, -50%) scale(0.2);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 77, 136, 0.7) 0%, rgba(255, 196, 61, 0.28) 45%, transparent 72%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .rose-burst.active {
+      animation: burstWave 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes burstWave {
+      0% {
+        transform: translate(-50%, -50%) scale(0.25);
+        opacity: 0.95;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(4.2);
+        opacity: 0;
+      }
+    }
+
+    .character-box {
+      position: absolute;
+      bottom: 24px;
+      right: 28px;
+      width: 190px;
+      height: 220px;
+    }
+
+    .character-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.35));
+    }
+
+    .idle-bob {
+      animation: idleBob 2.4s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+
+    @keyframes idleBob {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      50% { transform: translateY(-6px) scaleY(1.02); }
+    }
+
+    .like-react .idle-bob {
+      animation: likeJump 0.55s cubic-bezier(0.2, 1.3, 0.3, 1);
+    }
+
+    @keyframes likeJump {
+      0% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-22px) scale(1.08, 0.95); }
+      70% { transform: translateY(-4px) scale(0.97, 1.04); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    .rose-react .idle-bob {
+      animation: roseDance 1.25s ease-in-out;
+    }
+
+    @keyframes roseDance {
+      0% { transform: translateY(0) rotate(0deg) scale(1); }
+      20% { transform: translateY(-28px) rotate(-8deg) scale(1.12); }
+      45% { transform: translateY(-10px) rotate(9deg) scale(1.15); }
+      70% { transform: translateY(-22px) rotate(-6deg) scale(1.1); }
+      100% { transform: translateY(0) rotate(0deg) scale(1); }
+    }
+
+    .arm-left, .arm-right {
+      transform-box: fill-box;
+      transition: transform 0.25s ease;
+    }
+
+    .arm-left { transform-origin: right top; }
+    .arm-right { transform-origin: left top; }
+
+    .like-react .arm-right { transform: rotate(-55deg); }
+    .rose-react .arm-left { transform: rotate(50deg); }
+    .rose-react .arm-right { transform: rotate(-50deg); }
+
+    .alert-card {
+      position: absolute;
+      top: 34px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-24px) scale(0.9);
+      opacity: 0;
+      min-width: 280px;
+      max-width: 85vw;
+      padding: 14px 24px;
+      border-radius: 22px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.4);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(8px);
+      transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.2, 1.35, 0.35, 1);
+    }
+
+    .alert-card.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .alert-card.like-style {
+      background: linear-gradient(135deg, rgba(255, 59, 118, 0.92), rgba(255, 128, 66, 0.92));
+    }
+
+    .alert-card.rose-style {
+      padding: 18px 28px;
+      border-radius: 28px;
+      background: linear-gradient(135deg, rgba(224, 24, 96, 0.96), rgba(255, 166, 0, 0.95));
+      border: 2px solid #ffe58f;
+      box-shadow: 0 18px 45px rgba(255, 59, 118, 0.55);
+    }
+
+    .alert-icon {
+      font-size: 34px;
+      line-height: 1;
+      animation: iconPop 0.6s ease infinite alternate;
+    }
+
+    .rose-style .alert-icon { font-size: 46px; }
+
+    @keyframes iconPop {
+      from { transform: scale(0.95) rotate(-5deg); }
+      to { transform: scale(1.12) rotate(6deg); }
+    }
+
+    .alert-texts {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .alert-tag {
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.95;
+    }
+
+    .alert-name {
+      font-size: 24px;
+      font-weight: 900;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .rose-style .alert-name {
+      font-size: 30px;
+      color: #fffbe6;
+    }
+
+    .rose-badge {
+      margin-right: auto;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .test-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      z-index: 99;
+      display: none;
+      gap: 10px;
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.85);
+      padding: 10px 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .test-bar.visible { display: flex; }
+
+    .test-bar button {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+    }
+
+    .btn-like { background: #ec4899; }
+    .btn-rose { background: #e11d48; }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="fx-layer" id="fxLayer"></div>
+    <div class="rose-burst" id="roseBurst"></div>
+
+    <div class="alert-card" id="alertCard">
+      <div class="alert-icon" id="alertIcon">💖</div>
+      <div class="alert-texts">
+        <div class="alert-tag" id="alertTag">شكراً على اللايك!</div>
+        <div class="alert-name" id="alertName">اسم المشاهد</div>
+      </div>
+      <div class="rose-badge" id="roseBadge" style="display:none;">🌹 x1</div>
+    </div>
+
+    <div class="character-box" id="characterBox">
+      <svg class="character-svg" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+        <g class="idle-bob">
+          <path class="arm-left" d="M58 125 Q28 135 24 162" stroke="#5b6ef5" stroke-width="14" stroke-linecap="round" fill="none" />
+          <path class="arm-right" d="M142 125 Q172 135 176 162" stroke="#5b6ef5" stroke-width="14" stroke-linecap="round" fill="none" />
+          <rect x="62" y="112" width="76" height="72" rx="28" fill="#5b6ef5" />
+          <rect x="78" y="128" width="44" height="36" rx="16" fill="#ffd166" />
+          <circle cx="100" cy="72" r="44" fill="#ffe0bd" />
+          <circle cx="74" cy="82" r="8" fill="#ff8fab" opacity="0.65" />
+          <circle cx="126" cy="82" r="8" fill="#ff8fab" opacity="0.65" />
+          <circle cx="83" cy="68" r="7" fill="#1e293b" />
+          <circle cx="117" cy="68" r="7" fill="#1e293b" />
+          <circle cx="85" cy="65" r="2.5" fill="#ffffff" />
+          <circle cx="119" cy="65" r="2.5" fill="#ffffff" />
+          <path d="M84 87 Q100 101 116 87" stroke="#be123c" stroke-width="4.5" stroke-linecap="round" fill="none" />
+          <path d="M62 42 L76 18 L100 34 L124 18 L138 42 Z" fill="#ffb703" stroke="#fb8500" stroke-width="3" stroke-linejoin="round" />
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="test-bar" id="testBar">
+    <button class="btn-like" onclick="triggerLike('أحمد', 1)">تجربة لايك 💖</button>
+    <button class="btn-rose" onclick="triggerRose('سارة', 3)">تجربة وردة x3 🌹</button>
+  </div>
+
+  <script>
+    const socket = io();
+    const alertCard = document.getElementById('alertCard');
+    const alertIcon = document.getElementById('alertIcon');
+    const alertTag = document.getElementById('alertTag');
+    const alertName = document.getElementById('alertName');
+    const roseBadge = document.getElementById('roseBadge');
+    const characterBox = document.getElementById('characterBox');
+    const fxLayer = document.getElementById('fxLayer');
+    const roseBurst = document.getElementById('roseBurst');
+
+    let hideCardTimer = null;
+    let charAnimTimer = null;
+
+    if (window.location.hash === '#test') {
+      document.getElementById('testBar').classList.add('visible');
+    }
+
+    function spawnParticles(items, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.createElement('div');
+        el.className = 'particle';
+        el.textContent = items[i % items.length];
+        const left = Math.random() * 92 + 4;
+        const duration = (Math.random() * 1.4 + 1.8).toFixed(2);
+        const drift = ((Math.random() - 0.5) * 140).toFixed(0) + 'px';
+        const rot = ((Math.random() - 0.5) * 70).toFixed(0) + 'deg';
+        const size = (Math.random() * 14 + 24).toFixed(0) + 'px';
+
+        el.style.left = left + '%';
+        el.style.fontSize = size;
+        el.style.setProperty('--drift', drift);
+        el.style.setProperty('--rot', rot);
+        el.style.animationDuration = duration + 's';
+
+        fxLayer.appendChild(el);
+        setTimeout(() => el.remove(), parseFloat(duration) * 1000 + 200);
+      }
+    }
+
+    function animateCharacter(modeClass, durationMs) {
+      characterBox.classList.remove('like-react', 'rose-react');
+      void characterBox.offsetWidth;
+      characterBox.classList.add(modeClass);
+
+      clearTimeout(charAnimTimer);
+      charAnimTimer = setTimeout(() => {
+        characterBox.classList.remove(modeClass);
+      }, durationMs);
+    }
+
+    function showCard(styleClass, icon, tag, name, badgeText, durationMs) {
+      alertCard.classList.remove('like-style', 'rose-style', 'show');
+      void alertCard.offsetWidth;
+
+      alertCard.classList.add(styleClass);
+      alertIcon.textContent = icon;
+      alertTag.textContent = tag;
+      alertName.textContent = name;
+
+      if (badgeText) {
+        roseBadge.textContent = badgeText;
+        roseBadge.style.display = 'inline-block';
+      } else {
+        roseBadge.style.display = 'none';
+      }
+
+      alertCard.classList.add('show');
+
+      clearTimeout(hideCardTimer);
+      hideCardTimer = setTimeout(() => {
+        alertCard.classList.remove('show');
+      }, durationMs);
+    }
+
+    function triggerLike(name, count = 1) {
+      const label = count > 1 ? `لايك (${count}) ✨` : 'شكراً على اللايك! 💖';
+      showCard('like-style', '💖', label, name || 'مشاهد مميز', null, 2400);
+      animateCharacter('like-react', 750);
+      spawnParticles(['💖', '✨', '⭐'], 6);
+    }
+
+    function triggerRose(name, count = 1) {
+      showCard('rose-style', '🌹', 'وردة ملكية وصلت!', name || 'داعم مميز', `🌹 x${count}`, 4200);
+      animateCharacter('rose-react', 1400);
+
+      roseBurst.classList.remove('active');
+      void roseBurst.offsetWidth;
+      roseBurst.classList.add('active');
+
+      const qty = Math.min(28, 12 + count * 3);
+      spawnParticles(['🌹', '🌺', '✨', '💖', '🎉'], qty);
+    }
+
+    socket.on('like', (data) => {
+      triggerLike(data?.name, data?.count || 1);
+    });
+
+    socket.on('gift', (data) => {
+      if (data?.gift === 'rose') {
+        triggerRose(data?.name, data?.count || 1);
+      }
+    });
+  </script>
+</body>
+</html>
